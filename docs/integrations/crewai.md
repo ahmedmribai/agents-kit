@@ -55,6 +55,20 @@ appropriate to your task and cost budget.
 The included checks are illustrative. Replace them with deterministic checks for your
 application's actual output contract. This is not a factuality guarantee.
 
+## Independent CrewAI runtime verification (reported 27 November 2026)
+
+In [CrewAI #5888](https://github.com/crewAIInc/crewAI/issues/5888#issuecomment-7228035688), [@hummbl-dev](https://github.com/hummbl-dev) reported an offline run using Python 3.12.3, `crewai==1.15.45`, and Agents Kit 1.1.0 at commit `a1c76cb9db8edc7879ec085dc7d9d931a548b9cc`. The run used a localhost stub LLM, CrewAI's native function-calling dispatch, and a disk-backed side-effect counter. The follow-up details are also recorded [here](https://github.com/crewAIInc/crewAI/issues/5888#issuecomment-7240771328).
+
+The reported results materially narrow the integration claim:
+
+- **Adapter construction:** as shipped, `Task(guardrail=build_task_guardrail(...))` was rejected by CrewAI's return-annotation validator. The adapter uses postponed/string annotations; the reporter needed a one-line delegating function with a concrete annotation to run the behavioral test.
+- **PASS:** the tool executed once (counter = 1).
+- **BLOCK:** the task-output guardrail rejected task completion, but did not prevent the tool invocation. The counter reached 4: the initial call plus three guardrail retries. The tool side effect therefore happened before output validation and repeated during retries.
+
+This is developer-reported, version-pinned runtime evidence, not a maintainer-reproduced test. It demonstrates that the current task-output adapter is not a pre-tool authorization control. It must not be marketed or described as governing agent-to-tool dispatch. Retrying a task after a side-effecting tool has run can repeat that side effect; applications must make such operations idempotent or place authorization and deduplication at the actual dispatch boundary.
+
+The report also identifies a concrete adapter compatibility defect for CrewAI 1.15.45: the return annotation is rejected during Task construction. Track it separately from pre-tool enforcement; fixing the annotation will not make a task-output guardrail intercept tool dispatch.
+
 ## Pre-tool authorization is a separate concern
 
 This guide covers **task-output guardrails**: checks that run on a task's produced output.
