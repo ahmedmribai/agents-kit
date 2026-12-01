@@ -3,7 +3,6 @@
 CrewAI is optional. This adapter returns the (success, feedback) tuple expected by
 CrewAI function-based task guardrails without importing CrewAI in the core package.
 """
-from __future__ import annotations
 
 from typing import Any, Callable, Sequence
 
