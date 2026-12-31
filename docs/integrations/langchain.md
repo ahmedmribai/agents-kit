@@ -41,6 +41,34 @@ result = agent.invoke({"messages": [{"role": "user", "content": "Explain idempot
 print(result["messages"][-1].content)
 ```
 
+## Did the lookup run?
+
+From a checkout with the package installed, run
+`python examples/langchain_tool_gate.py` (tested on Python 3.12.11 with
+LangChain 1.7.1, langchain-core 1.9.8 and LangGraph 1.3.6). The model replies
+are scripted. LangChain executes the tool and the middleware. No keys are needed.
+
+The lookup returns pending. The first reply claims the refund cleared, so the
+last message becomes "I couldn't verify the refund status." The second reply
+matches the pending status and passes. Both calls assert that the lookup ran
+exactly once and only the final text reached the validator. Display the last
+message to the customer. The rejected text is still in the graph history.
+
+If you already use local Hexagon (Python SDK 0.2.0), add `--record` to inspect
+the blocked case after the process exits. In a new Python shell, use the printed
+run ID to check which step happened first.
+
+```python
+from hexagon import Hexagon
+
+for event in Hexagon.local().external_events("your-run-id")["events"]:
+    if event["type"] in {"tool.completed", "output.checked"}:
+        print(event["type"], event["data"])
+```
+
+The example records a tool name followed by a blocked flag. A recording error
+stops the example. Check the saved events before repeating a real operation.
+
 ## Scope and safety
 
 This is a final-text output gate. It does not authorize tools, validate tool arguments, or
